@@ -2,7 +2,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-app-ai-monitor
 PKG_VERSION:=0.2.1
-PKG_RELEASE:=1
+PKG_RELEASE:=2
 PKGARCH:=all
 
 include $(INCLUDE_DIR)/package.mk
@@ -12,7 +12,7 @@ define Package/luci-app-ai-monitor
   CATEGORY:=LuCI
   SUBMENU:=3. Applications
   TITLE:=AI Monitor
-  DEPENDS:=+curl +ca-bundle +jsonfilter +rpcd +luci-base
+  DEPENDS:=+curl +ca-bundle +jsonfilter +rpcd +luci-base +coreutils-stat
 endef
 
 define Package/luci-app-ai-monitor/description
