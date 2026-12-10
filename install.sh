@@ -8,7 +8,7 @@ cd "$(dirname "$0")"
 for x in curl uci jsonfilter ubus awk mktemp stat; do command -v "$x" >/dev/null || { echo "Missing dependency: $x (install separately)"; exit 1; }; done
 [ -x /etc/init.d/rpcd ] || exit 1
 [ -d root ] || exit 1
-files='etc/config/ai-monitor etc/init.d/ai-monitor usr/libexec/ai-monitor usr/libexec/ai-monitor-loop usr/libexec/rpcd/ai-monitor usr/share/rpcd/acl.d/luci-app-ai-monitor.json usr/share/luci/menu.d/luci-app-ai-monitor.json www/luci-static/resources/view/ai-monitor.js'
+files='etc/config/ai-monitor etc/init.d/ai-monitor usr/libexec/ai-monitor usr/libexec/ai-monitor-loop usr/libexec/rpcd/ai-monitor usr/share/rpcd/acl.d/luci-app-ai-monitor.json usr/share/luci/menu.d/luci-app-ai-monitor.json www/luci-static/resources/view/ai-monitor.js www/luci-static/resources/view/status/include/05_ai_monitor.js'
 old_running=0; old_enabled=0
 if [ -x /etc/init.d/ai-monitor ]; then
  /etc/init.d/ai-monitor running >/dev/null 2>&1 && old_running=1
