@@ -29,10 +29,19 @@ for f in $files; do
 done
 payload_kb=$(((payload_bytes + 1023) / 1024 + 256))
 backup_kb=$(((backup_bytes + 1023) / 1024 + 256))
-root_free_kb=$(df -Pk / | awk 'END {print $4}')
-tmp_free_kb=$(df -Pk /tmp | awk 'END {print $4}')
+root_stats=$(df -Pk / | awk 'END {print $1, $4}')
+tmp_stats=$(df -Pk /tmp | awk 'END {print $1, $4}')
+set -- $root_stats
+root_fs=$1; root_free_kb=$2
+set -- $tmp_stats
+tmp_fs=$1; tmp_free_kb=$2
 case "$root_free_kb:$tmp_free_kb" in *[!0-9:]*|:*) echo 'Cannot determine free space.' >&2; exit 1;; esac
-[ "$root_free_kb" -ge "$payload_kb" ] || { echo "Insufficient space on /: need ${payload_kb} KiB, have ${root_free_kb} KiB." >&2; exit 1; }
+if [ "$root_fs" = "$tmp_fs" ]; then
+ root_needed_kb=$((payload_kb + backup_kb))
+else
+ root_needed_kb=$payload_kb
+fi
+[ "$root_free_kb" -ge "$root_needed_kb" ] || { echo "Insufficient space on /: need ${root_needed_kb} KiB, have ${root_free_kb} KiB." >&2; exit 1; }
 [ "$tmp_free_kb" -ge "$backup_kb" ] || { echo "Insufficient space on /tmp for rollback backup: need ${backup_kb} KiB, have ${tmp_free_kb} KiB." >&2; exit 1; }
 backup=$(mktemp -d /tmp/ai-monitor-install.XXXXXX)
 for f in $files; do
