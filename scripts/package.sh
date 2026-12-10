@@ -18,8 +18,7 @@ cp "$repo_dir/README.md" "$repo_dir/TEST-RESULTS.txt" "$repo_dir/install.sh" "$r
 cp -R "$repo_dir/root" "$stage/root"
 
 archive="$out_dir/ai-monitor-$version.tar.gz"
-tar --sort=name --mtime='UTC 1970-01-01' --owner=0 --group=0 --numeric-owner \
+tar --sort=name --mtime='@0' --owner=0 --group=0 --numeric-owner \
   -C "$work_dir" -cf - ai-monitor | gzip -n > "$archive"
 (cd "$out_dir" && sha256sum "$(basename "$archive")" > "$(basename "$archive").sha256")
 printf 'Created %s and checksum file.\n' "$archive"
-
