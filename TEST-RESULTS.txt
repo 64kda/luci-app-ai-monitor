@@ -27,3 +27,9 @@ Status widget and install artifact (PR #3, head `f6c8f917637010495c9ef0218bd54a8
 Latest PR build with downloadable package (head `21f8c61e134dcee7d8d4352336c2109ae18415d5`):
 - GitHub Actions pull request run 48626302424: success; package artifact `ai-monitor-v0.2.1-d4c5d3022e2ac05e05eaf50c7a0589ab57d61695` uploaded, expires 2027-01-09.
 - The artifact contains the `.tar.gz` and `.sha256` sidecar. Router install/rollback and VPN/bypass path remain untested.
+
+Stale-summary correction, PR #3 head `23f6b8773d38128afdc109fdad8a84a9162e1ae6`:
+- Aggregate HTTPS count now displays “no fresh data” when the monitor is stopped or cached results are stale.
+- Local Node.js syntax check: PASS.
+- GitHub Actions pull request run 48627416882: PASS (8/8 unit tests, BusyBox ash, both LuCI views, JSON, archive SHA-256/extraction and widget-in-archive check).
+- Test package artifact ID 16446196390; expires 2027-01-09. Router UI and router-originated VPN/bypass route behavior remain NOT RUN.
