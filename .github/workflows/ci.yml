@@ -42,6 +42,8 @@ jobs:
         run: |
           node --check root/www/luci-static/resources/view/ai-monitor.js
           node --check root/www/luci-static/resources/view/status/include/05_ai_monitor.js
+      - name: Test Status widget with mocked RPC data
+        run: node tests/test_status_widget.js
       - name: Validate RPC ACL and LuCI menu JSON
         run: |
           python3 - <<'PY'
