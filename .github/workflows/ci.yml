@@ -39,7 +39,11 @@ jobs:
             busybox ash -n "$file"
           done
       - name: Check UI JavaScript syntax
-        run: node --check root/www/luci-static/resources/view/ai-monitor.js
+        run: |
+          node --check root/www/luci-static/resources/view/ai-monitor.js
+          node --check root/www/luci-static/resources/view/status/include/05_ai_monitor.js
+      - name: Test Status widget with mocked RPC data
+        run: node tests/test_status_widget.js
       - name: Validate RPC ACL and LuCI menu JSON
         run: |
           python3 - <<'PY'
@@ -51,3 +55,40 @@ jobs:
               with open(path, encoding='utf-8') as stream:
                   json.load(stream)
           PY
+  build-openwrt-apk:
+    name: Build OpenWrt 25.12 noarch package
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Prepare local package feed
+        run: |
+          mkdir -p "$RUNNER_TEMP/ai-monitor-feed/luci-app-ai-monitor"
+          mkdir -p "$RUNNER_TEMP/ai-monitor-sdk-output"
+          tar --exclude=.git -cf - . | tar -xf - -C "$RUNNER_TEMP/ai-monitor-feed/luci-app-ai-monitor"
+      - name: Build with OpenWrt 25.12.3 SDK
+        uses: openwrt/gh-action-sdk@v8
+        env:
+          ARCH: aarch64_cortex-a53-25.12.3
+          ARTIFACTS_DIR: ${{ runner.temp }}/ai-monitor-sdk-output
+          FEED_DIR: ${{ runner.temp }}/ai-monitor-feed
+          FEEDNAME: aimonitor
+          PACKAGES: luci-app-ai-monitor
+      - name: Verify and stage installable APK
+        run: |
+          package=$(find "$RUNNER_TEMP/ai-monitor-sdk-output/bin/packages" -type f -name 'luci-app-ai-monitor*.apk' -print -quit)
+          test -n "$package"
+          mkdir -p dist
+          cp "$package" dist/luci-app-ai-monitor.apk
+          sha256sum dist/luci-app-ai-monitor.apk > dist/luci-app-ai-monitor.apk.sha256
+          test -s dist/luci-app-ai-monitor.apk
+      - name: Upload package for testing
+        if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+        uses: actions/upload-artifact@v4
+        with:
+          name: luci-app-ai-monitor-apk-${{ github.sha }}
+          path: |
+            dist/luci-app-ai-monitor.apk
+            dist/luci-app-ai-monitor.apk.sha256
+          if-no-files-found: error
+          retention-days: 30
