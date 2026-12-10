@@ -1,0 +1,16 @@
+Historical results supplied in the archive; not rerun as part of this audit.
+
+Earlier recorded results:
+- 6 Python unit tests: PASS (reported runtime 0.461s)
+- BusyBox ash syntax: 6/6 PASS
+- Node JS syntax: PASS
+- ACL and menu JSON: 2/2 PASS
+- No actual OpenWrt/LuCI device test
+
+Current audit results:
+- Python/BusyBox unit suite: 8 tests, NOT RUN (runtime unavailable)
+- Bash syntax for 6 shell/init files: PASS; this does not verify BusyBox ash compatibility
+- Node.js UI syntax: PASS
+- ACL/menu JSON parsing: PASS
+- Runtime retry smoke with fake curl and UCI, no network: PASS
+- OpenWrt/LuCI integration and physical device: NOT RUN

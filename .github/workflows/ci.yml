@@ -1,0 +1,53 @@
+name: AI Monitor checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  unit-and-static:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install BusyBox ash
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes busybox
+      - name: Run unit tests
+        run: python3 tests/test_monitor.py
+      - name: Check shell syntax with BusyBox ash
+        run: |
+          for file in \
+            install.sh \
+            uninstall.sh \
+            root/etc/init.d/ai-monitor \
+            root/usr/libexec/ai-monitor \
+            root/usr/libexec/ai-monitor-loop \
+            root/usr/libexec/rpcd/ai-monitor; do
+            busybox ash -n "$file"
+          done
+      - name: Check UI JavaScript syntax
+        run: node --check root/www/luci-static/resources/view/ai-monitor.js
+      - name: Validate RPC ACL and LuCI menu JSON
+        run: |
+          python3 - <<'PY'
+          import json
+          for path in (
+              'root/usr/share/rpcd/acl.d/luci-app-ai-monitor.json',
+              'root/usr/share/luci/menu.d/luci-app-ai-monitor.json',
+          ):
+              with open(path, encoding='utf-8') as stream:
+                  json.load(stream)
+          PY
