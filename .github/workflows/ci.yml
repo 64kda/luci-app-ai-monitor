@@ -55,24 +55,40 @@ jobs:
               with open(path, encoding='utf-8') as stream:
                   json.load(stream)
           PY
-      - name: Build and verify installation archive
+  build-openwrt-apk:
+    name: Build OpenWrt 25.12 package for filogic
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Prepare local package feed
         run: |
-          sh scripts/package.sh 0.2.1 "$RUNNER_TEMP/ai-monitor-package"
-          cd "$RUNNER_TEMP/ai-monitor-package"
-          sha256sum -c ai-monitor-0.2.1.tar.gz.sha256
-          mkdir unpacked
-          tar -xzf ai-monitor-0.2.1.tar.gz -C unpacked
-          test -f unpacked/ai-monitor/install.sh
-          test -f unpacked/ai-monitor/root/usr/libexec/ai-monitor
-          test -f unpacked/ai-monitor/root/www/luci-static/resources/view/status/include/05_ai_monitor.js
-          busybox ash -n unpacked/ai-monitor/install.sh
-      - name: Upload install archive for main builds
+          mkdir -p "$RUNNER_TEMP/ai-monitor-feed/luci-app-ai-monitor"
+          mkdir -p "$RUNNER_TEMP/ai-monitor-sdk-output"
+          tar --exclude=.git -cf - . | tar -xf - -C "$RUNNER_TEMP/ai-monitor-feed/luci-app-ai-monitor"
+      - name: Build with OpenWrt 25.12.3 SDK
+        uses: openwrt/gh-action-sdk@v8
+        env:
+          ARCH: aarch64_cortex-a53-25.12.3
+          ARTIFACTS_DIR: ${{ runner.temp }}/ai-monitor-sdk-output
+          FEED_DIR: ${{ runner.temp }}/ai-monitor-feed
+          FEEDNAME: ai-monitor
+          PACKAGES: luci-app-ai-monitor
+      - name: Verify and stage installable APK
+        run: |
+          package=$(find "$RUNNER_TEMP/ai-monitor-sdk-output/bin/packages" -type f -name 'luci-app-ai-monitor*.apk' -print -quit)
+          test -n "$package"
+          mkdir -p dist
+          cp "$package" dist/luci-app-ai-monitor.apk
+          sha256sum dist/luci-app-ai-monitor.apk > dist/luci-app-ai-monitor.apk.sha256
+          test -s dist/luci-app-ai-monitor.apk
+      - name: Upload package for testing
         if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
         uses: actions/upload-artifact@v4
         with:
-          name: ai-monitor-v0.2.1-${{ github.sha }}
+          name: luci-app-ai-monitor-apk-${{ github.sha }}
           path: |
-            ${{ runner.temp }}/ai-monitor-package/ai-monitor-0.2.1.tar.gz
-            ${{ runner.temp }}/ai-monitor-package/ai-monitor-0.2.1.tar.gz.sha256
+            dist/luci-app-ai-monitor.apk
+            dist/luci-app-ai-monitor.apk.sha256
           if-no-files-found: error
           retention-days: 30
