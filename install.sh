@@ -8,7 +8,6 @@ cd "$(dirname "$0")"
 for x in curl uci jsonfilter ubus awk mktemp stat; do command -v "$x" >/dev/null || { echo "Missing dependency: $x (install separately)"; exit 1; }; done
 [ -x /etc/init.d/rpcd ] || exit 1
 [ -d root ] || exit 1
-backup=$(mktemp -d /tmp/ai-monitor-install.XXXXXX)
 files='etc/config/ai-monitor etc/init.d/ai-monitor usr/libexec/ai-monitor usr/libexec/ai-monitor-loop usr/libexec/rpcd/ai-monitor usr/share/rpcd/acl.d/luci-app-ai-monitor.json usr/share/luci/menu.d/luci-app-ai-monitor.json www/luci-static/resources/view/ai-monitor.js'
 old_running=0; old_enabled=0
 if [ -x /etc/init.d/ai-monitor ]; then
@@ -16,10 +15,28 @@ if [ -x /etc/init.d/ai-monitor ]; then
  /etc/init.d/ai-monitor enabled >/dev/null 2>&1 && old_enabled=1
 fi
 # Complete backups before changing anything. Refuse symlinks.
+payload_bytes=0; backup_bytes=0
 for f in $files; do
  [ -f "root/$f" ] || { echo "Missing $f"; exit 1; }
  [ ! -L "/$f" ] || { echo "Refusing symlink /$f"; exit 1; }
- if [ -e "/$f" ]; then [ -f "/$f" ] || exit 1; mkdir -p "$backup/$(dirname "$f")"; cp -p "/$f" "$backup/$f"; fi
+ size=$(wc -c < "root/$f")
+ payload_bytes=$((payload_bytes + size))
+ if [ -e "/$f" ]; then
+  [ -f "/$f" ] || exit 1
+  size=$(wc -c < "/$f")
+  backup_bytes=$((backup_bytes + size))
+ fi
+done
+payload_kb=$(((payload_bytes + 1023) / 1024 + 256))
+backup_kb=$(((backup_bytes + 1023) / 1024 + 256))
+root_free_kb=$(df -Pk / | awk 'END {print $4}')
+tmp_free_kb=$(df -Pk /tmp | awk 'END {print $4}')
+case "$root_free_kb:$tmp_free_kb" in *[!0-9:]*|:*) echo 'Cannot determine free space.' >&2; exit 1;; esac
+[ "$root_free_kb" -ge "$payload_kb" ] || { echo "Insufficient space on /: need ${payload_kb} KiB, have ${root_free_kb} KiB." >&2; exit 1; }
+[ "$tmp_free_kb" -ge "$backup_kb" ] || { echo "Insufficient space on /tmp for rollback backup: need ${backup_kb} KiB, have ${tmp_free_kb} KiB." >&2; exit 1; }
+backup=$(mktemp -d /tmp/ai-monitor-install.XXXXXX)
+for f in $files; do
+ if [ -e "/$f" ]; then mkdir -p "$backup/$(dirname "$f")"; cp -p "/$f" "$backup/$f"; fi
 done
 rollback() {
  rc=$?; trap - EXIT INT TERM; [ "$rc" = 0 ] && return 0
