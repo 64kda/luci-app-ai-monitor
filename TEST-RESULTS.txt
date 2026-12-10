@@ -15,3 +15,11 @@ Current audit results:
 - Local runtime retry smoke with fake curl and UCI, no network: PASS (HTTP 429 and HTTP 200/curl exit 18 are not retried; DNS and timeout are retried once)
 - Local Python/BusyBox suite: NOT RUN (runtime unavailable)
 - OpenWrt/LuCI integration and physical device: NOT RUN
+
+Status widget and install artifact (PR #3, head `f6c8f917637010495c9ef0218bd54a8cac7f2e57`):
+- GitHub Actions pull request run 48625693314: success.
+- Python unit tests: 8/8 PASS; BusyBox ash syntax: PASS; Node syntax for the diagnostics page and Status widget: PASS; ACL/menu JSON: PASS.
+- Installation archive build, SHA-256 verification, extraction, and presence of the Status widget in the archive: PASS.
+- LuCI Status widget reads cached RPC results; it does not start network probes on each page refresh. Manual refresh uses the existing queued check.
+- OpenWrt/wwGate AX3000 runtime installation, VPN/bypass route behavior for router-originated traffic, rollback, and visual placement: NOT RUN.
+- CI artifact upload was skipped for this pull request and will run only on a successful push to `main`.
