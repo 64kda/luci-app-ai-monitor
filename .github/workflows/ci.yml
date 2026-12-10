@@ -65,7 +65,7 @@ jobs:
           test -f unpacked/ai-monitor/root/www/luci-static/resources/view/status/include/05_ai_monitor.js
           busybox ash -n unpacked/ai-monitor/install.sh
       - name: Upload install archive for main builds
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
         uses: actions/upload-artifact@v4
         with:
           name: ai-monitor-v0.2.1-${{ github.sha }}
