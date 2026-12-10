@@ -76,7 +76,7 @@ return baseclass.extend({
 		}).length;
 		var button = E('button', {
 			'class': 'btn cbi-button cbi-button-action',
-			'disabled': !data || !data.daemon || !!data.running || !!data.queued,
+			'disabled': !data || !data.daemon || !!data.running || !!data.queued ? true : null,
 			'click': function(ev) {
 				ev.currentTarget.disabled = true;
 				return runCheck();

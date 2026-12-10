@@ -89,6 +89,13 @@ async function main() {
 	assert.match(text, /Тайм-аут/);
 	assert.equal(calls.status, 1, 'rendering uses the cached RPC result and makes no additional request');
 	assert.equal(calls.check, 0);
+	const freshButton = flatten(fresh).find((item) => item && typeof item === 'object' && item.tag === 'button');
+	assert.equal(freshButton.attrs.disabled, null, 'omit the boolean HTML attribute when refresh is enabled; disabled="false" still disables it');
+	for (const busy of [{ running: 9990 }, { queued: true }]) {
+		const tree = view.render({ ...fixture, ...busy });
+		const busyButton = flatten(tree).find((item) => item && typeof item === 'object' && item.tag === 'button');
+		assert.equal(busyButton.attrs.disabled, true, 'disable refresh while a check is running or queued');
+	}
 
 	fixture = makeFixture(9000);
 	const stale = view.render(fixture);
