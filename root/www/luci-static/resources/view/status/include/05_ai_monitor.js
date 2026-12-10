@@ -91,13 +91,20 @@ return baseclass.extend({
 
 			return E('div', {
 				class: 'ifacebox',
-				style: 'display:flex;align-items:center;justify-content:space-between;gap:.5em;padding:.65em .8em'
+				style: 'display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:.6em;padding:.65em .8em;text-align:left'
 			}, [
+				E('img', {
+					src: L.resource('ai-monitor/' + (item[0] == 'chatgpt' || item[0] == 'openai' ? 'openai' : item[0]) + '.svg'),
+					alt: '', width: 26, height: 26,
+					style: 'width:26px;height:26px;flex-shrink:0'
+				}),
+				E('div', { style: 'min-width:0;display:flex;flex-direction:column;gap:.3em' }, [
 				E('strong', {}, [ item[1] ]),
 				E('span', {
 					class: 'label ' + (state ? state[1] : 'notice'),
-					style: 'white-space:normal;text-align:right'
+					style: 'white-space:normal;text-align:left'
 				}, [ state ? state[0] : _('Нет свежих данных') ])
+				])
 			]);
 		}));
 
@@ -107,7 +114,7 @@ return baseclass.extend({
 			}, [
 				E('div', {}, [
 					E('strong', {}, [ stale ? _('Ответ по HTTPS: нет свежих данных') : _('Ответ по HTTPS: %d из %d').format(responded, services.length) ]),
-					result && !stale ? E('span', { class: 'cbi-value-description' }, [ ' · ' + _('Проверено: %s').format(new Date(result.updated * 1000).toLocaleTimeString()) ]) : null
+					result && !stale ? E('span', { class: 'cbi-value-description' }, [ ' · ' + _('Проверено: %s').format(new Date(result.updated * 1000).toLocaleTimeString()) ]) : ''
 				]),
 				button
 			]),

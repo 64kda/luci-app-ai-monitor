@@ -31,8 +31,8 @@ const E = (tag, attrs, children) => ({
 	children: Array.isArray(children) ? children : children == null ? [] : [children]
 });
 const translate = (text) => text;
-const createView = new Function('baseclass', 'rpc', 'E', '_', source);
-const view = createView(baseclass, rpc, E, translate);
+const createView = new Function('baseclass', 'rpc', 'E', '_', 'L', source);
+const view = createView(baseclass, rpc, E, translate, { resource: p => '/luci-static/resources/' + p });
 
 function flatten(node, out = []) {
 	if (Array.isArray(node)) {
@@ -89,6 +89,12 @@ async function main() {
 	assert.match(text, /Тайм-аут/);
 	assert.equal(calls.status, 1, 'rendering uses the cached RPC result and makes no additional request');
 	assert.equal(calls.check, 0);
+	const icons = flatten(fresh).filter(item => item && typeof item === 'object' && item.tag === 'img');
+	assert.equal(icons.length, 7, 'each service has a local icon');
+	for (const icon of icons) {
+		assert.match(icon.attrs.src, /^\/luci-static\/resources\/ai-monitor\/[a-z]+\.svg$/);
+		assert.ok(fs.existsSync(path.join(__dirname, '../root/www', icon.attrs.src)));
+	}
 	const freshButton = flatten(fresh).find((item) => item && typeof item === 'object' && item.tag === 'button');
 	assert.equal(freshButton.attrs.disabled, null, 'omit the boolean HTML attribute when refresh is enabled; disabled="false" still disables it');
 	for (const busy of [{ running: 9990 }, { queued: true }]) {
@@ -103,6 +109,7 @@ async function main() {
 	assert.match(text, /Ответ по HTTPS: нет свежих данных/);
 	assert.doesNotMatch(text, /Ответ по HTTPS: 5 из 7/);
 	assert.match(text, /Нет свежих данных/);
+	assert.ok(!flatten(stale).some(item => item && typeof item === 'object' && item.children.includes(null)), 'no null child may be stringified by LuCI');
 
 	const button = flatten(stale).find((item) => item && typeof item === 'object' && item.attrs.class && item.attrs.class.includes('cbi-button-action'));
 	assert.ok(button, 'manual refresh button exists');
