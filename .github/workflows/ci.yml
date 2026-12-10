@@ -62,6 +62,7 @@ jobs:
           tar -xzf ai-monitor-0.2.1.tar.gz -C unpacked
           test -f unpacked/ai-monitor/install.sh
           test -f unpacked/ai-monitor/root/usr/libexec/ai-monitor
+          test -f unpacked/ai-monitor/root/www/luci-static/resources/view/status/include/05_ai_monitor.js
           busybox ash -n unpacked/ai-monitor/install.sh
       - name: Upload install archive for main builds
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
