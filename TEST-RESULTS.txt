@@ -23,3 +23,7 @@ Status widget and install artifact (PR #3, head `f6c8f917637010495c9ef0218bd54a8
 - LuCI Status widget reads cached RPC results; it does not start network probes on each page refresh. Manual refresh uses the existing queued check.
 - OpenWrt/wwGate AX3000 runtime installation, VPN/bypass route behavior for router-originated traffic, rollback, and visual placement: NOT RUN.
 - CI artifact upload was skipped for this pull request and will run only on a successful push to `main`.
+
+Latest PR build with downloadable package (head `21f8c61e134dcee7d8d4352336c2109ae18415d5`):
+- GitHub Actions pull request run 48626302424: success; package artifact `ai-monitor-v0.2.1-d4c5d3022e2ac05e05eaf50c7a0589ab57d61695` uploaded, expires 2027-01-09.
+- The artifact contains the `.tar.gz` and `.sha256` sidecar. Router install/rollback and VPN/bypass path remain untested.
