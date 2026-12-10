@@ -71,4 +71,3 @@ jobs:
             ${{ runner.temp }}/ai-monitor-package/ai-monitor-0.2.1.tar.gz.sha256
           if-no-files-found: error
           retention-days: 30
-
