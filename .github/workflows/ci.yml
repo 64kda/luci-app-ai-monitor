@@ -39,7 +39,9 @@ jobs:
             busybox ash -n "$file"
           done
       - name: Check UI JavaScript syntax
-        run: node --check root/www/luci-static/resources/view/ai-monitor.js
+        run: |
+          node --check root/www/luci-static/resources/view/ai-monitor.js
+          node --check root/www/luci-static/resources/view/status/include/05_ai_monitor.js
       - name: Validate RPC ACL and LuCI menu JSON
         run: |
           python3 - <<'PY'
