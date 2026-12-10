@@ -56,7 +56,7 @@ jobs:
                   json.load(stream)
           PY
   build-openwrt-apk:
-    name: Build OpenWrt 25.12 package for filogic
+    name: Build OpenWrt 25.12 noarch package
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
@@ -72,7 +72,7 @@ jobs:
           ARCH: aarch64_cortex-a53-25.12.3
           ARTIFACTS_DIR: ${{ runner.temp }}/ai-monitor-sdk-output
           FEED_DIR: ${{ runner.temp }}/ai-monitor-feed
-          FEEDNAME: ai-monitor
+          FEEDNAME: aimonitor
           PACKAGES: luci-app-ai-monitor
       - name: Verify and stage installable APK
         run: |
