@@ -8,9 +8,10 @@ Earlier recorded results:
 - No actual OpenWrt/LuCI device test
 
 Current audit results:
-- Python/BusyBox unit suite: 8 tests, NOT RUN (runtime unavailable)
-- Bash syntax for 6 shell/init files: PASS; this does not verify BusyBox ash compatibility
+- Python/BusyBox unit suite: 8/8 PASS in GitHub Actions, commit `c6d317790b452aa15a17a9881638fa47dcbbb5f9` (push run 48614548918; pull request run 48614619377; 0.695s)
+- BusyBox ash syntax for 6 shell/init files: 6/6 PASS in GitHub Actions
 - Node.js UI syntax: PASS
 - ACL/menu JSON parsing: PASS
-- Runtime retry smoke with fake curl and UCI, no network: PASS
+- Local runtime retry smoke with fake curl and UCI, no network: PASS (HTTP 429 and HTTP 200/curl exit 18 are not retried; DNS and timeout are retried once)
+- Local Python/BusyBox suite: NOT RUN (runtime unavailable)
 - OpenWrt/LuCI integration and physical device: NOT RUN
