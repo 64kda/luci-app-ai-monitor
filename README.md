@@ -58,4 +58,11 @@ ubus call ai-monitor check '{}'
 
 ## Автотесты
 
-На обычной Linux-машине с Python 3 и BusyBox: `python3 tests/test_monitor.py`. На роутере Python не нужен. Тесты подставляют имитацию curl и UCI; никаких реальных сетевых запросов и прав root для тестов не требуется. Проверяются классификация, повтор, восстановление после старого lock, история, тайминги, TLS, ограничение тела и опциональный IP. Воспроизводимые проверки запускаются в [GitHub Actions](https://github.com/64kda/luci-app-ai-monitor/actions/workflows/ci.yml); текущие результаты указаны в `TEST-RESULTS.txt`. Локально Python/BusyBox suite не запускался; выполнены Node.js/JSON проверки, Bash syntax check и runtime smoke test с подменёнными curl/UCI (без сети). Реальные проверки OpenWrt, браузера LuCI и устройства не выполнялись.
+Локально можно проверить без роутера и без сети:
+
+```sh
+node tests/test_status_widget.js
+node --check root/www/luci-static/resources/view/status/include/05_ai_monitor.js
+```
+
+Первый тест подставляет ответы RPC и проверяет свежие/устаревшие данные, HTTP-ответы, ошибки, кнопку ручной проверки и отсутствие новых запросов при рендеринге. Для worker-тестов требуются Python 3 и BusyBox: `python3 tests/test_monitor.py`. Они используют подменённые curl/UCI и не требуют сети или root. Все проверки запускаются в [GitHub Actions](https://github.com/64kda/luci-app-ai-monitor/actions/workflows/ci.yml); текущие результаты указаны в `TEST-RESULTS.txt`. Эти локальные тесты не проверяют реальную отрисовку в теме wwGate и не подтверждают маршрут VPN/обхода для трафика самого роутера.
