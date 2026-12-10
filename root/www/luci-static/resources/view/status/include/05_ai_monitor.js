@@ -71,7 +71,7 @@ return baseclass.extend({
 			byId[service.id] = service;
 		});
 
-		var responded = services.filter(function(item) {
+		var responded = stale ? null : services.filter(function(item) {
 			return byId[item[0]] && httpResponse.indexOf(byId[item[0]].state) != -1;
 		}).length;
 		var button = E('button', {
@@ -106,7 +106,7 @@ return baseclass.extend({
 				style: 'display:flex;align-items:center;justify-content:space-between;gap:1em;flex-wrap:wrap;margin-bottom:.8em'
 			}, [
 				E('div', {}, [
-					E('strong', {}, [ _('Ответ по HTTPS: %d из %d').format(responded, services.length) ]),
+					E('strong', {}, [ stale ? _('Ответ по HTTPS: нет свежих данных') : _('Ответ по HTTPS: %d из %d').format(responded, services.length) ]),
 					result && !stale ? E('span', { class: 'cbi-value-description' }, [ ' · ' + _('Проверено: %s').format(new Date(result.updated * 1000).toLocaleTimeString()) ]) : null
 				]),
 				button
