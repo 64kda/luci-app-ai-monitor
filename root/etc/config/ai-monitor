@@ -1,0 +1,3 @@
+config monitor 'main'
+ option interval '300'
+ option egress '0'

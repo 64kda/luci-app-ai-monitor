@@ -1,0 +1,28 @@
+#!/bin/sh
+# One worker owned by procd. RPC never starts a competing process.
+set -eu
+umask 077
+D=/tmp/ai-monitor-v2
+[ ! -L "$D" ] || exit 1
+mkdir -p "$D"; [ "$(stat -c %u "$D")" = "$(id -u)" ] || exit 1; chmod 700 "$D"
+rm -f "$D/running" "$D/request"
+# Clear only this application's abandoned temporary directories after restart.
+for p in "$D"/cycle.*; do [ ! -d "$p" ] || rm -rf "$p"; done
+child=''
+stop() { if [ -n "$child" ]; then kill "$child" 2>/dev/null || :; wait "$child" 2>/dev/null || :; fi; rm -f "$D/running"; exit 0; }
+trap stop TERM INT HUP
+uptime_seconds() { cut -d. -f1 /proc/uptime; }
+last=-10000
+while :; do
+ interval=$(uci -q get ai-monitor.main.interval || :)
+ case "$interval" in 300|900|1800|3600) :;; *) interval=300;; esac
+ now=$(uptime_seconds)
+ if [ "$((now-last))" -ge "$interval" ] || { [ -f "$D/request" ] && [ "$((now-last))" -ge 60 ]; }; then
+  rm -f "$D/request"
+  last=$now
+  /usr/libexec/ai-monitor & child=$!
+  wait "$child" || logger -t ai-monitor 'Probe cycle failed; will retry on next schedule.'
+  child=''; rm -f "$D/running"
+ fi
+ sleep 3 & child=$!; wait "$child" || :; child=''
+done

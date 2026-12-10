@@ -1,0 +1,31 @@
+#!/bin/sh
+# RPC methods limited to our own runtime and own UCI configuration.
+D=/tmp/ai-monitor-v2
+umask 077
+cfg() { uci -q get "ai-monitor.main.$1" 2>/dev/null || true; }
+case "$1" in
+ list) echo '{"status":{},"history":{},"check":{},"settings":{"interval":0,"egress":0}}';;
+ call) case "$2" in
+ status)
+  interval=$(cfg interval); case "$interval" in 300|900|1800|3600) :;; *) interval=300;; esac
+  egress=$(cfg egress); [ "$egress" = 1 ] || egress=0
+  running=$(cat "$D/running" 2>/dev/null || echo 0); case "$running" in ''|*[!0-9]*) running=0;; esac
+  queued=false; [ ! -f "$D/request" ] || queued=true
+  daemon=false; /etc/init.d/ai-monitor running >/dev/null 2>&1 && daemon=true
+  printf '{"now":%s,"interval":%s,"egress":%s,"running":%s,"queued":%s,"daemon":%s,"result":' "$(date +%s)" "$interval" "$egress" "$running" "$queued" "$daemon"
+  cat "$D/results.json" 2>/dev/null || printf 'null'
+  printf '}\n';;
+ history)
+  printf '{"samples":['
+  if [ -f "$D/history.log" ]; then awk -F'|' -v cutoff="$(($(date +%s)-86400))" '$1>=cutoff && $1 ~ /^[0-9]+$/ {if(n++)printf ","; printf "{\"at\":%s,\"states\":%s}",$1,$2}' "$D/history.log"; fi
+  printf ']}\n';;
+ check)
+  if /etc/init.d/ai-monitor running >/dev/null 2>&1 && [ -d "$D" ] && [ ! -L "$D" ] && [ "$(stat -c %u "$D" 2>/dev/null)" = "$(id -u)" ] && touch "$D/request"; then echo '{"accepted":true}'; else echo '{"accepted":false,"reason":"daemon_unavailable"}'; fi;;
+ settings)
+  input=$(cat); interval=$(printf '%s' "$input" | jsonfilter -e '@.interval' 2>/dev/null); egress=$(printf '%s' "$input" | jsonfilter -e '@.egress' 2>/dev/null)
+  case "$interval" in 300|900|1800|3600) :;; *) echo '{"saved":false}'; exit 0;; esac
+  case "$egress" in 0|1) :;; *) echo '{"saved":false}'; exit 0;; esac
+  # No restart; worker reads interval at runtime. Serialize commits via rpcd or own lock? UCI file only.
+  if uci -q set "ai-monitor.main.interval=$interval" && uci -q set "ai-monitor.main.egress=$egress" && uci -q commit ai-monitor; then echo '{"saved":true}'; else uci -q revert ai-monitor; echo '{"saved":false}'; fi;;
+ *) echo '{}';; esac;;
+esac

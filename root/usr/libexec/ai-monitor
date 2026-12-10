@@ -1,0 +1,88 @@
+#!/bin/sh
+# One cycle, invoked only by the supervised worker. Fixed endpoints, no credentials.
+set -eu
+umask 077
+D=${AIM_RUNTIME:-/tmp/ai-monitor-v2}
+[ ! -L "$D" ] || exit 1
+mkdir -p "$D"
+[ "$(stat -c %u "$D")" = "$(id -u)" ] || exit 1
+chmod 700 "$D"
+export LC_ALL=C
+set -f
+config() { uci -q get "ai-monitor.main.$1" 2>/dev/null || true; }
+num() { case "$1" in ''|*[!0-9]*) printf '0';; *) printf '%s' "$1";; esac; }
+probe() {
+  id=$1; name=$2; host=$3; path=$4; attempt=$5
+  # GET, no redirects, no config file, proxy env disabled (transparent routing remains).
+  out=$(curl -q --noproxy '*' -sS -o /dev/null --connect-timeout 5 --max-time 10 --max-filesize 2097152 --proto '=https' -w '%{http_code} %{time_namelookup} %{time_connect} %{time_appconnect} %{time_starttransfer} %{time_total}' "https://$host$path" 2>/dev/null) && rc=0 || rc=$?
+  set -- $out
+  case "${1:-}" in [1-5][0-9][0-9]) http=$1;; *) http=0;; esac
+  timings=$(awk -v d="${2:-0}" -v c="${3:-0}" -v t="${4:-0}" -v f="${5:-0}" -v a="${6:-0}" 'BEGIN {printf "%d %d %d %d %d",d*1000,(c>d?c-d:0)*1000,(t>c?t-c:0)*1000,(f>t?f-t:0)*1000,a*1000}')
+  set -- $timings
+  dns=$1; tcp=$2; tls=$3; ttfb=$4; total=$5
+  state=unknown
+  # A received HTTP status is conclusive for reachability even if the body transfer later fails.
+  case "$http" in
+   2??) state=https;; 3??) state=redirect;; 401) state=auth;; 403) state=restricted;; 429) state=rate_limit;; 4??) state=client_error;; 5??) state=server_error;;
+   *) case "$rc" in
+      5|6) state=dns_error;; 7) state=tcp_error;; 28) state=timeout;; 35|51|58|59|60|77|83|90|91) state=tls_error;; *) state=transport_error;;
+      esac;;
+  esac
+  printf '%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s\n' "$id" "$name" "$host" "$path" "$state" "$http" "$rc" "$dns" "$tcp" "$tls" "$ttfb" "$total" "$attempt"
+}
+# Use a private, disposable directory; never read subscription contents.
+started=$(date +%s)
+work=$(mktemp -d "$D/cycle.XXXXXX")
+trap 'rm -rf "$work"' EXIT
+trap 'exit 1' INT TERM HUP
+printf '%s\n' "$started" > "$D/running.new"; mv -f "$D/running.new" "$D/running"
+cat > "$work/endpoints" <<'SERVICES'
+control1|Cloudflare|www.cloudflare.com|/cdn-cgi/trace
+control2|Wikipedia|www.wikipedia.org|/
+chatgpt|ChatGPT|chatgpt.com|/
+openai|OpenAI API|api.openai.com|/v1/models
+claude|Claude|claude.ai|/
+gemini|Gemini|gemini.google.com|/
+grok|Grok|grok.com|/
+deepseek|DeepSeek|chat.deepseek.com|/
+perplexity|Perplexity|www.perplexity.ai|/
+SERVICES
+: > "$work/first"
+while IFS='|' read -r id name host path; do probe "$id" "$name" "$host" "$path" 1 >> "$work/first"; done < "$work/endpoints"
+# Retry transport failures only; an HTTP response is already a useful result.
+if awk -F'|' '$5!="https" && $5!="auth" && $5!="redirect" && $5!="restricted" && $5!="rate_limit" && $5!="client_error" && $5!="server_error" {bad=1} END{exit !bad}' "$work/first"; then sleep "${AIM_RETRY_DELAY:-30}"; fi
+: > "$work/final"
+while IFS='|' read -r id name host path first rest; do
+  case "$first" in https|auth|redirect|restricted|rate_limit|client_error|server_error) printf '%s|%s|%s|%s|%s|%s|%s\n' "$id" "$name" "$host" "$path" "$first" "$rest" "$first" >> "$work/final";;
+  *) printf '%s|%s\n' "$(probe "$id" "$name" "$host" "$path" 2)" "$first" >> "$work/final";; esac
+done < "$work/first"
+# Read-only local state. Unknown is distinct from stopped.
+podkop=unknown
+if [ -x /etc/init.d/podkop ]; then
+ if /etc/init.d/podkop running >/dev/null 2>&1; then podkop=running; else podkop=not_confirmed; fi
+else podkop=not_installed; fi
+sub=0
+if [ -f /etc/obhodiq/subscription.raw ]; then sub=$(stat -c %Y /etc/obhodiq/subscription.raw 2>/dev/null || echo 0); fi
+sub=$(num "$sub")
+# Optional, explicitly enabled: public IP of *this* control request, not the AI service route.
+ip=''; country=''; egress=$(config egress)
+if [ "$egress" = 1 ]; then
+ if curl -q --noproxy '*' -fsS --connect-timeout 5 --max-time 10 --max-filesize 4096 --proto '=https' 'https://www.cloudflare.com/cdn-cgi/trace' -o "$work/trace" 2>/dev/null; then
+  ip=$(awk -F= '$1=="ip" && $2 ~ /^[0-9A-Fa-f:.]+$/ && length($2)<=45 {print $2; exit}' "$work/trace")
+  country=$(awk -F= '$1=="loc" && $2 ~ /^[A-Z][A-Z]$/ {print $2; exit}' "$work/trace")
+ fi
+fi
+finished=$(date +%s)
+# Only fixed strings and strictly numeric/country/IP fields reach JSON.
+{
+ printf '{"version":"0.2.1","started":%s,"updated":%s,"scope":"router","podkop":"%s","subscription_mtime":%s,"egress":{"ip":"%s","country":"%s"},"services":[' "$started" "$finished" "$podkop" "$sub" "$ip" "$country"
+ awk -F'|' '{if(NR>1)printf ","; printf "{\"id\":\"%s\",\"name\":\"%s\",\"host\":\"%s\",\"state\":\"%s\",\"http\":%d,\"exit\":%d,\"dns\":%d,\"tcp\":%d,\"tls\":%d,\"ttfb\":%d,\"total\":%d,\"attempt\":%d,\"first\":\"%s\"}",$1,$2,$3,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14}' "$work/final"
+ printf ']}\n'
+} > "$work/results"
+# Rolling snapshots: timestamp first for retention and a compact map of states.
+if [ -f "$D/history.log" ]; then cat "$D/history.log" > "$work/history.all"; else : > "$work/history.all"; fi
+printf '%s|%s\n' "$finished" "$(awk -F'|' 'BEGIN{printf "{"}{if(NR>1)printf ",";printf "\"%s\":\"%s\"",$1,$5}END{printf "}"}' "$work/final")" >> "$work/history.all"
+awk -F'|' -v cutoff="$((finished-86400))" '$1>=cutoff && $1 ~ /^[0-9]+$/ {print}' "$work/history.all" | tail -n 1440 > "$work/history"
+mv -f "$work/history" "$D/history.log"
+mv -f "$work/results" "$D/results.json"
+rm -f "$D/running"

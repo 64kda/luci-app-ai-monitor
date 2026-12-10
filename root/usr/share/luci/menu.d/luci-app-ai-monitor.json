@@ -1,0 +1,1 @@
+{"admin/services/ai-monitor":{"title":"AI Monitor","order":90,"action":{"type":"view","path":"ai-monitor"},"depends":{"acl":["luci-app-ai-monitor"]}}}

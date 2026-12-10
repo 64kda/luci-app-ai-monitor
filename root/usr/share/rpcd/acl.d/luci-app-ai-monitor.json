@@ -1,0 +1,1 @@
+{"luci-app-ai-monitor":{"description":"AI Monitor","read":{"ubus":{"ai-monitor":["status","history"]}},"write":{"ubus":{"ai-monitor":["check","settings"]}}}}
