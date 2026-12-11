@@ -25,8 +25,9 @@ class Monitor(unittest.TestCase):
  def run_cycle(self):
   subprocess.run(['busybox','ash',str(MON)],env=self.env,check=True,timeout=15); return json.loads((self.d/'results.json').read_text())
  def test_classification_retry_and_scope(self):
-  r=self.run_cycle(); self.assertEqual(r['scope'],'router'); self.assertEqual(len(r['services']),9)
-  s={x['id']:x for x in r['services']}; expected={'chatgpt':'dns_error','openai':'auth','claude':'restricted','gemini':'redirect','grok':'timeout','deepseek':'server_error','perplexity':'client_error','control1':'https','control2':'https'}
+  r=self.run_cycle(); self.assertEqual(r['scope'],'router'); self.assertEqual(len(r['services']),10)
+  s={x['id']:x for x in r['services']}; expected={'chatgpt':'dns_error','openai':'auth','claude':'restricted','gemini':'redirect','grok':'timeout','deepseek':'server_error','perplexity':'client_error','kimi':'https','control1':'https','control2':'https'}
+  self.assertEqual(s['kimi']['host'],'www.kimi.com')
   self.assertEqual({k:v['state'] for k,v in s.items()},expected)
   self.assertEqual(s['openai']['attempt'],1);self.assertEqual(s['chatgpt']['attempt'],2);self.assertEqual(s['chatgpt']['first'],'dns_error');self.assertEqual(s['openai']['http'],401);self.assertEqual(r['egress']['ip'],'')
   for service in ('claude','gemini','deepseek','perplexity'):

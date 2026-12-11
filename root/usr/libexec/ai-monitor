@@ -46,6 +46,7 @@ gemini|Gemini|gemini.google.com|/
 grok|Grok|grok.com|/
 deepseek|DeepSeek|chat.deepseek.com|/
 perplexity|Perplexity|www.perplexity.ai|/
+kimi|Kimi|www.kimi.com|/
 SERVICES
 : > "$work/first"
 while IFS='|' read -r id name host path; do probe "$id" "$name" "$host" "$path" 1 >> "$work/first"; done < "$work/endpoints"

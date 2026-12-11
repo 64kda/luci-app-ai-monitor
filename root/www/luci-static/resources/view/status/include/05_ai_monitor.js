@@ -6,7 +6,7 @@ var runCheck = rpc.declare({ object: 'ai-monitor', method: 'check' });
 var services = [
 	[ 'chatgpt', 'ChatGPT' ], [ 'openai', 'OpenAI API' ],
 	[ 'claude', 'Claude' ], [ 'gemini', 'Gemini' ], [ 'grok', 'Grok' ],
-	[ 'deepseek', 'DeepSeek' ], [ 'perplexity', 'Perplexity' ]
+	[ 'deepseek', 'DeepSeek' ], [ 'perplexity', 'Perplexity' ], [ 'kimi', 'Kimi' ]
 ];
 var responses = [ 'https', 'redirect', 'auth', 'restricted', 'rate_limit', 'client_error', 'server_error' ];
 var states = {
@@ -88,7 +88,7 @@ return baseclass.extend({
 			E('div', { class: 'aim-toolbar' }, [
 				E('div', { class: 'aim-summary' + (stale ? ' aim-summary--stale' : responded ? '' : ' aim-summary--empty') }, [
 					E('span', { class: 'aim-summary-mark', 'aria-hidden': 'true' }, [ stale ? '·' : responded ? '✓' : '!' ]),
-					_('HTTPS-ответы'), ' ', E('strong', {}, [ stale ? '— / 7' : responded + ' / 7' ])
+					_('HTTPS-ответы'), ' ', E('strong', {}, [ (stale ? '—' : responded) + ' / ' + services.length ])
 				]),
 				E('span', { class: 'aim-route', title: _(scopeNote) }, [ _('С роутера') ]),
 				E('span', { class: 'aim-time' }, [

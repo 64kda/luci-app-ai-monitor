@@ -32,16 +32,16 @@ function make(updated=9990,daemon=true) {
 		{id:'chatgpt',state:'https'},{id:'openai',state:'server_error'},
 		{id:'claude',state:'auth'},{id:'gemini',state:'timeout'},
 		{id:'grok',state:'https'},{id:'deepseek',state:'restricted'},
-		{id:'perplexity',state:'unknown'}
+		{id:'perplexity',state:'unknown'},{id:'kimi',state:'https'}
 	]}};
 }
 async function main(){
 	fixture=make();
 	const tree=view.render(await view.load());
-	assert.match(text(find(tree,'aim-summary')),/5 \/ 7/);
+	assert.match(text(find(tree,'aim-summary')),/6 \/ 8/);
 	assert.equal(calls.status,1);
 	assert.equal(calls.check,0);
-	assert.equal(cards(tree).length,7);
+	assert.equal(cards(tree).length,8);
 	assert.equal(find(tree,'aim-refresh').attrs.disabled,null);
 	for(const card of cards(tree)) {
 		assert.ok(card.attrs.title);
@@ -63,27 +63,27 @@ async function main(){
 	for(const value of [undefined,null,'9990','bad',NaN,0,-1,10001,9459]){
 		const d=make(value);d.result.updated=value;
 		const rendered=view.render(d);
-		assert.match(text(find(rendered,'aim-summary')),/— \/ 7/,'invalid, future or stale timestamp');
+		assert.match(text(find(rendered,'aim-summary')),/— \/ 8/,'invalid, future or stale timestamp');
 		assert.ok(!flat(rendered).some(n=>n&&n.children&&n.children.includes(null)));
 	}
-	assert.match(text(find(view.render(make(9460)),'aim-summary')),/5 \/ 7/,'exact freshness boundary');
+	assert.match(text(find(view.render(make(9460)),'aim-summary')),/6 \/ 8/,'exact freshness boundary');
 	for(const data of [undefined,null,{}, {daemon:true}, {...make(),result:null}]){
 		assert.doesNotThrow(()=>view.render(data));
 	}
 	for(const services of [undefined,null,{},[null],[]]){
 		const d=make();d.result.services=services;
 		const rendered=view.render(d);
-		assert.equal(cards(rendered).length,7);
+		assert.equal(cards(rendered).length,8);
 		assert.match(text(rendered),/Нет данных/);
 	}
 	const partial=make();partial.result.services=partial.result.services.slice(0,1);
-	assert.match(text(find(view.render(partial),'aim-summary')),/1 \/ 7/);
+	assert.match(text(find(view.render(partial),'aim-summary')),/1 \/ 8/);
 	for(const busy of [{running:9990},{queued:true},{daemon:false}]){
 		assert.equal(find(view.render({...make(),...busy}),'aim-refresh').attrs.disabled,true);
 	}
 	const stopped=view.render(make(9990,false));
 	assert.equal(calls.check,0,'rendering states never starts a probe');
-	assert.match(text(find(stopped,'aim-summary')),/— \/ 7/);
+	assert.match(text(find(stopped,'aim-summary')),/— \/ 8/);
 	assert.ok(cards(stopped).every(n=>hasClass(n,'aim-card--neutral')));
 	for(const mode of ['accepted','refused','missing','rejected']){
 		failCheck=mode==='rejected';
