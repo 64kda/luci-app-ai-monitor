@@ -38,6 +38,7 @@ jobs:
             root/usr/libexec/rpcd/ai-monitor; do
             busybox ash -n "$file"
           done
+          busybox ash -n tests/vm_acceptance.sh
       - name: Check UI JavaScript syntax
         run: |
           node --check root/www/luci-static/resources/view/ai-monitor.js
@@ -56,8 +57,12 @@ jobs:
                   json.load(stream)
           PY
   build-openwrt-apk:
-    name: Build OpenWrt 25.12 noarch package
+    name: Build OpenWrt 25.12 (${{ matrix.arch }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [aarch64_cortex-a53, x86_64]
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -69,7 +74,7 @@ jobs:
       - name: Build with OpenWrt 25.12.3 SDK
         uses: openwrt/gh-action-sdk@v8
         env:
-          ARCH: aarch64_cortex-a53-25.12.3
+          ARCH: ${{ matrix.arch }}-25.12.3
           ARTIFACTS_DIR: ${{ runner.temp }}/ai-monitor-sdk-output
           FEED_DIR: ${{ runner.temp }}/ai-monitor-feed
           FEEDNAME: aimonitor
@@ -80,13 +85,13 @@ jobs:
           test -n "$package"
           mkdir -p dist
           cp "$package" dist/luci-app-ai-monitor.apk
-          sha256sum dist/luci-app-ai-monitor.apk > dist/luci-app-ai-monitor.apk.sha256
+          (cd dist && sha256sum luci-app-ai-monitor.apk > luci-app-ai-monitor.apk.sha256)
           test -s dist/luci-app-ai-monitor.apk
       - name: Upload package for testing
         if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
         uses: actions/upload-artifact@v4
         with:
-          name: luci-app-ai-monitor-apk-${{ github.sha }}
+          name: luci-app-ai-monitor-apk-${{ matrix.arch }}-${{ github.sha }}
           path: |
             dist/luci-app-ai-monitor.apk
             dist/luci-app-ai-monitor.apk.sha256
