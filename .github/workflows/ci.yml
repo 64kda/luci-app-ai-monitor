@@ -38,6 +38,7 @@ jobs:
             root/usr/libexec/rpcd/ai-monitor; do
             busybox ash -n "$file"
           done
+          busybox ash -n tests/vm_acceptance.sh
       - name: Check UI JavaScript syntax
         run: |
           node --check root/www/luci-static/resources/view/ai-monitor.js

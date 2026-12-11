@@ -2,7 +2,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-app-ai-monitor
 PKG_VERSION:=0.2.1
-PKG_RELEASE:=2
+PKG_RELEASE:=3
 PKGARCH:=all
 
 include $(INCLUDE_DIR)/package.mk
@@ -46,6 +46,7 @@ define Package/luci-app-ai-monitor/install
 	$(INSTALL_DATA) ./root/www/luci-static/resources/view/status/include/05_ai_monitor.js $(1)/www/luci-static/resources/view/status/include/
 	$(INSTALL_DIR) $(1)/www/luci-static/resources/ai-monitor $(1)/usr/share/ai-monitor
 	$(INSTALL_DATA) ./root/www/luci-static/resources/ai-monitor/*.svg $(1)/www/luci-static/resources/ai-monitor/
+	$(INSTALL_DATA) ./root/www/luci-static/resources/ai-monitor/*.css $(1)/www/luci-static/resources/ai-monitor/
 	$(INSTALL_DATA) ./root/usr/share/ai-monitor/LICENSE.icons $(1)/usr/share/ai-monitor/
 endef
 
