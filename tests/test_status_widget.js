@@ -69,6 +69,20 @@ async function main(){
 		assert.match(text(card),new RegExp(label));
 		assert.ok(hasClass(card,'aim-card--'+tone));
 	}
+	const fallback=make(); fallback.result.services[0]={id:'chatgpt',state:'restricted',challenge:1};
+	assert.match(text(cards(view.render(fallback))[0]),/Антибот/);
+	fallback.result.services[0].api={state:'auth',http:401};
+	const apiCard=cards(view.render(fallback))[0];
+	assert.match(text(apiCard),/API отвечает/);
+	assert.ok(hasClass(apiCard,'aim-card--warning'));
+	assert.match(apiCard.attrs.title,/Веб-страница вернула HTTP 403/);
+	assert.match(apiCard.attrs.title,/доступ к веб-чату не подтверждён/);
+	fallback.result.updated=9000;
+	assert.match(text(cards(view.render(fallback))[0]),/Устарело/);
+	fallback.result.updated=9990; fallback.result.services[0].api.http=403;
+	assert.doesNotMatch(text(cards(view.render(fallback))[0]),/API отвечает/);
+	fallback.result.services[0].challenge=0;
+	assert.match(text(cards(view.render(fallback))[0]),/HTTP 403/);
 	for(const value of [undefined,null,'9990','bad',NaN,0,-1,10001,9459]){
 		const d=make(value);d.result.updated=value;
 		const rendered=view.render(d);
