@@ -29,7 +29,7 @@ function find(tree,c){return flat(tree).find(n=>hasClass(n,c));}
 function cards(tree){return flat(tree).filter(n=>hasClass(n,'aim-card'));}
 function make(updated=9990,daemon=true) {
 	return {now:10000,interval:300,egress:0,daemon,running:0,queued:false,result:{updated,services:[
-		{id:'chatgpt',state:'https'},{id:'openai',state:'server_error'},
+		{id:'chatgpt',state:'https'},{id:'qwen',state:'server_error'},
 		{id:'claude',state:'auth'},{id:'gemini',state:'timeout'},
 		{id:'grok',state:'https'},{id:'deepseek',state:'restricted'},
 		{id:'perplexity',state:'unknown'},{id:'kimi',state:'https'}

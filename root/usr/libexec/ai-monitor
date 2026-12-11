@@ -40,7 +40,7 @@ cat > "$work/endpoints" <<'SERVICES'
 control1|Cloudflare|www.cloudflare.com|/cdn-cgi/trace
 control2|Wikipedia|www.wikipedia.org|/
 chatgpt|ChatGPT|chatgpt.com|/
-openai|OpenAI API|api.openai.com|/v1/models
+qwen|Qwen Chat|chat.qwen.ai|/
 claude|Claude|claude.ai|/
 gemini|Gemini|gemini.google.com|/
 grok|Grok|grok.com|/

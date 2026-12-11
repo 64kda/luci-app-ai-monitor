@@ -9,7 +9,7 @@ var check = rpc.declare({object:'ai-monitor',method:'check'});
 var settings = rpc.declare({object:'ai-monitor',method:'settings',params:['interval','egress']});
 var labels = {https:'HTTPS отвечает',redirect:'Перенаправление',auth:'Требуется авторизация',restricted:'Доступ ограничен (403)',rate_limit:'Лимит запросов (429)',client_error:'Ошибка HTTP 4xx',server_error:'Ошибка HTTP 5xx',dns_error:'Ошибка DNS',tcp_error:'Ошибка TCP',timeout:'Тайм-аут',tls_error:'Ошибка TLS / сертификата',transport_error:'Ошибка передачи',unknown:'Не определено'};
 var colors = {https:'#16803b',redirect:'#a66b00',auth:'#a66b00',restricted:'#c93b36',rate_limit:'#a66b00',client_error:'#c93b36',server_error:'#c93b36',dns_error:'#c93b36',tcp_error:'#c93b36',timeout:'#c93b36',tls_error:'#c93b36',transport_error:'#c93b36',unknown:'#777'};
-var names = {chatgpt:'ChatGPT',openai:'OpenAI API',claude:'Claude',gemini:'Gemini',grok:'Grok',deepseek:'DeepSeek',perplexity:'Perplexity',kimi:'Kimi'};
+var names = {chatgpt:'ChatGPT',qwen:'Qwen Chat',claude:'Claude',gemini:'Gemini',grok:'Grok',deepseek:'DeepSeek',perplexity:'Perplexity',kimi:'Kimi'};
 function time(n) { return n ? new Date(n*1000).toLocaleString() : '—'; }
 function isReachable(s) { return s && ['https','auth','redirect','restricted','rate_limit','client_error','server_error'].indexOf(s.state)!==-1; }
 function info(s) { return labels[s] || labels.unknown; }

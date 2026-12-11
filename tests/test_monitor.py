@@ -5,7 +5,7 @@ MON=ROOT/'root/usr/libexec/ai-monitor'
 FAKE='''#!/bin/sh
 case "$*" in
  *chatgpt.com*) code=000; rc=6;;
- *api.openai.com*) code=401; rc=0;;
+ *chat.qwen.ai*) code=401; rc=0;;
  *claude.ai*) code=403; rc=0;;
  *gemini.google.com*) code=302; rc=0;;
  *grok.com*) code=000; rc=28;;
@@ -26,10 +26,10 @@ class Monitor(unittest.TestCase):
   subprocess.run(['busybox','ash',str(MON)],env=self.env,check=True,timeout=15); return json.loads((self.d/'results.json').read_text())
  def test_classification_retry_and_scope(self):
   r=self.run_cycle(); self.assertEqual(r['scope'],'router'); self.assertEqual(len(r['services']),10)
-  s={x['id']:x for x in r['services']}; expected={'chatgpt':'dns_error','openai':'auth','claude':'restricted','gemini':'redirect','grok':'timeout','deepseek':'server_error','perplexity':'client_error','kimi':'https','control1':'https','control2':'https'}
+  s={x['id']:x for x in r['services']}; expected={'chatgpt':'dns_error','qwen':'auth','claude':'restricted','gemini':'redirect','grok':'timeout','deepseek':'server_error','perplexity':'client_error','kimi':'https','control1':'https','control2':'https'}
   self.assertEqual(s['kimi']['host'],'www.kimi.com')
   self.assertEqual({k:v['state'] for k,v in s.items()},expected)
-  self.assertEqual(s['openai']['attempt'],1);self.assertEqual(s['chatgpt']['attempt'],2);self.assertEqual(s['chatgpt']['first'],'dns_error');self.assertEqual(s['openai']['http'],401);self.assertEqual(r['egress']['ip'],'')
+  self.assertEqual(s['qwen']['attempt'],1);self.assertEqual(s['chatgpt']['attempt'],2);self.assertEqual(s['chatgpt']['first'],'dns_error');self.assertEqual(s['qwen']['http'],401);self.assertEqual(r['egress']['ip'],'')
   for service in ('claude','gemini','deepseek','perplexity'):
    self.assertEqual(s[service]['attempt'],1,service+' HTTP response must not be retried')
  def test_timings(self):

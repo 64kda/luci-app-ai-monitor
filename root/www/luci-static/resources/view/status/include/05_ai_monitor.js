@@ -4,7 +4,7 @@
 var getStatus = rpc.declare({ object: 'ai-monitor', method: 'status' });
 var runCheck = rpc.declare({ object: 'ai-monitor', method: 'check' });
 var services = [
-	[ 'chatgpt', 'ChatGPT' ], [ 'openai', 'OpenAI API' ],
+	[ 'chatgpt', 'ChatGPT' ], [ 'qwen', 'Qwen Chat' ],
 	[ 'claude', 'Claude' ], [ 'gemini', 'Gemini' ], [ 'grok', 'Grok' ],
 	[ 'deepseek', 'DeepSeek' ], [ 'perplexity', 'Perplexity' ], [ 'kimi', 'Kimi' ]
 ];
@@ -80,7 +80,7 @@ return baseclass.extend({
 				class: 'aim-card aim-card--' + state[1], role: 'listitem', tabindex: '0',
 				title: item[1] + ': ' + _(state[2]), 'aria-label': item[1] + ': ' + _(state[2])
 			}, [
-				E('img', { class: 'aim-logo', src: L.resource('ai-monitor/' + (item[0] == 'chatgpt' || item[0] == 'openai' ? 'openai' : item[0]) + '.svg'), alt: '', width: 28, height: 28 }),
+				E('img', { class: 'aim-logo', src: L.resource('ai-monitor/' + (item[0] == 'chatgpt' ? 'openai' : item[0]) + '.svg'), alt: '', width: 28, height: 28 }),
 				E('div', { class: 'aim-card-copy' }, [
 					E('strong', { class: 'aim-service-name' }, [ item[1] ]),
 					E('span', { class: 'aim-state' }, [ E('span', { class: 'aim-dot', 'aria-hidden': 'true' }), _(state[0]) ])
