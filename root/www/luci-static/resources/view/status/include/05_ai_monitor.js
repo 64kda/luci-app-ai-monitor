@@ -47,7 +47,7 @@ return baseclass.extend({
 		var egress = result && result.egress || {};
 		var validIP = typeof egress.ip == 'string' && egress.ip.length <= 45 && /^[0-9A-Fa-f:.]+$/.test(egress.ip);
 		var country = typeof egress.country == 'string' && /^[A-Z]{2}$/.test(egress.country) ? egress.country : '';
-		var exitText = data.egress !== 1 ? _('Контрольный IP: выключено') : stale ? _('Контрольный IP: нет свежих данных') : validIP ? _('Контрольный IP: ') + egress.ip + (country ? ' · ' + country : '') : _('Контрольный IP: не определён');
+		var exitText = data.egress === 0 ? _('Контрольный IP: выключено') : data.egress !== 1 || stale ? _('Контрольный IP: нет свежих данных') : validIP ? _('Контрольный IP: ') + egress.ip + (country ? ' · ' + country : '') : _('Контрольный IP: не определён');
 		var message = E('p', { class: 'aim-message', role: 'status', 'aria-live': 'polite' }, [
 			data.rpcError ? _('Не удалось получить данные. Обновите страницу или войдите в LuCI заново.') : ''
 		]);

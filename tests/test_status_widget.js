@@ -28,7 +28,7 @@ function hasClass(n,c){return n&&typeof n==='object'&&(n.attrs.class||'').split(
 function find(tree,c){return flat(tree).find(n=>hasClass(n,c));}
 function cards(tree){return flat(tree).filter(n=>hasClass(n,'aim-card'));}
 function make(updated=9990,daemon=true) {
-	return {now:10000,interval:300,daemon,running:0,queued:false,result:{updated,services:[
+	return {now:10000,interval:300,egress:0,daemon,running:0,queued:false,result:{updated,services:[
 		{id:'chatgpt',state:'https'},{id:'openai',state:'server_error'},
 		{id:'claude',state:'auth'},{id:'gemini',state:'timeout'},
 		{id:'grok',state:'https'},{id:'deepseek',state:'restricted'},
@@ -106,6 +106,7 @@ async function main(){
 	const unavailable=await view.load();
 	assert.equal(unavailable.rpcError,true);
 	assert.match(text(view.render(unavailable)),/Не удалось получить данные/);
+	assert.match(text(find(view.render(unavailable),'aim-route')),/нет свежих данных/);
 	assert.equal(find(view.render(unavailable),'aim-refresh').attrs.disabled,true);
 	console.log('Status widget: PASS (14 status classes; timestamp boundaries; partial/malformed data; RPC load/refusal/rejection/recovery; local assets; queue/daemon states)');
 }
