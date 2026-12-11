@@ -35,6 +35,48 @@ class Monitor(unittest.TestCase):
    self.assertEqual(s[service]['attempt'],1,service+' HTTP response must not be retried')
  def test_timings(self):
   s=self.run_cycle()['services'][0]; self.assertEqual(s['dns'],10); self.assertIn(s['tcp'],[19,20]);self.assertEqual(s['tls'],50);self.assertEqual(s['ttfb'],50);self.assertEqual(s['total'],200)
+ def test_challenge_and_independent_api_evidence(self):
+  self.fake('jsonfilter', '''#!/usr/bin/env python3
+import json,sys
+try: print(json.load(open(sys.argv[2]))['error']['type'])
+except Exception: sys.exit(1)
+''')
+  template='''#!/bin/sh
+headers=''; body=''; prev=''
+for arg do
+ case "$prev" in -D) headers=$arg;; -o) body=$arg;; esac
+ prev=$arg
+done
+case "$*" in
+ *https://api.anthropic.com*)
+  echo api >> "$AIM_TEST_CALLS"
+  printf 'CONTENT_TYPE\\r\\n' > "$headers"
+  printf '%s' 'API_BODY' > "$body"
+  printf 'API_CODE'
+  exit API_RC;;
+ *https://claude.ai*) printf 'cF-Mitigated: challenge\\r\\n' > "$headers";;
+esac
+'''
+  calls=self.p/'calls';self.env['AIM_TEST_CALLS']=str(calls)
+  for code,rc,ctype,body,expected in [
+   ('401','0','application/json; charset=utf-8','{"error":{"type":"authentication_error"}}','auth'),
+   ('401','0','text/html','{"error":{"type":"authentication_error"}}','unconfirmed'),
+   ('401','0','application/json','not JSON','unconfirmed'),
+   ('403','0','application/json','{"error":{"type":"authentication_error"}}','unconfirmed'),
+   ('200','0','application/json','{"error":{"type":"authentication_error"}}','unconfirmed'),
+   ('000','28','application/json','','unconfirmed'),
+   ('401','18','application/json','{"error":{"type":"authentication_error"}}','unconfirmed')]:
+   with self.subTest(code=code,rc=rc,ctype=ctype,body=body):
+    script=template.replace('CONTENT_TYPE','Content-Type: '+ctype).replace('API_BODY',body).replace('API_CODE',code).replace('API_RC',rc)
+    self.fake('curl',script+FAKE.split('\n',1)[1])
+    s=next(x for x in self.run_cycle()['services'] if x['id']=='claude')
+    self.assertEqual((s['state'],s['http'],s['challenge']),('restricted',403,1))
+    self.assertEqual(s['api'],{'host':'api.anthropic.com','http':int(code),'state':expected})
+    self.assertEqual(s['attempt'],1)
+  self.assertEqual(len(calls.read_text().splitlines()),7,'one API request per 403, no retry')
+  self.fake('curl',template.replace('CONTENT_TYPE','Content-Type: application/json').replace('API_BODY','{}').replace('API_CODE','401').replace('API_RC','0')+FAKE.split('\n',1)[1].replace('code=403; rc=0','code=200; rc=0'))
+  self.run_cycle()
+  self.assertEqual(len(calls.read_text().splitlines()),7,'no API request after web 200')
  def test_stale_lock_and_history(self):
   self.d.mkdir();(self.d/'lock').mkdir();(self.d/'running').write_text('123');(self.d/'history.log').write_text('1|{}\n'); self.run_cycle(); self.run_cycle(); self.assertFalse((self.d/'running').exists()); lines=(self.d/'history.log').read_text().splitlines();self.assertEqual(len(lines),2); self.assertEqual(json.loads(lines[0].split('|',1)[1])['chatgpt'],'dns_error')
  def test_transient_recovery(self):

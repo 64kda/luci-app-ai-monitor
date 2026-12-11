@@ -75,6 +75,12 @@ return baseclass.extend({
 			var service = byId[item[0]];
 			var state = !stale && service ? states[service.state] || states.unknown :
 				[ result && stale ? _('Устарело') : _('Нет данных'), 'neutral', _('Нет свежего результата проверки.') ];
+			if (!stale && service && service.state == 'restricted') {
+				if (service.api && service.api.state == 'auth' && service.api.http === 401)
+					state = [ 'API отвечает', 'warning', 'API отвечает ожидаемой ошибкой авторизации HTTP 401 без ключа. Веб-страница вернула HTTP 403; доступ к веб-чату не подтверждён.' ];
+				else if (service.challenge === 1)
+					state = [ 'Антибот', 'warning', 'Cloudflare запросил проверку браузера (HTTP 403). Сеть отвечает; доступ к веб-чату не подтверждён.' ];
+			}
 			if (!data.daemon) state = [ _('Нет данных'), 'neutral', _('Служба мониторинга недоступна.') ];
 			return E('div', {
 				class: 'aim-card aim-card--' + state[1], role: 'listitem', tabindex: '0',

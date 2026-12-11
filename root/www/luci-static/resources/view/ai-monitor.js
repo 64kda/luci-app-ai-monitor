@@ -52,6 +52,8 @@ return view.extend({
    if(!dirty){interval.value=String(current.interval||300); egress.checked=current.egress===1;}
    empty(body); a.forEach(function(s){
     var state=E('td',{class:'td'},[E('span',{style:'font-weight:600;color:'+(colors[s.state]||colors.unknown)},[info(s.state)]),E('br'),E('small',{},[s.attempt===2?'Повтор: '+info(s.first)+' → '+info(s.state):'1 попытка'])]);
+    if(s.challenge===1) state.appendChild(E('p',{},['Cloudflare: проверка браузера.']));
+    if(s.api&&s.api.host) state.appendChild(E('p',{},[s.api.host+': HTTP '+(s.api.http||'—')+(s.api.state==='auth'?' — API отвечает без ключа; для использования нужен ключ.':' — доступ к API не подтверждён.')+' Доступ к веб-чату этим запросом не проверяется.']));
     var host=E('td',{class:'td'},[E('a',{href:'https://'+s.host+'/',target:'_blank',rel:'noopener noreferrer'},[s.host])]);
     body.appendChild(E('tr',{class:'tr'},[cell(s.name),host,state,cell(s.http||'—'),cell(s.exit),cell(s.dns),cell(s.tcp),cell(s.tls),cell(s.ttfb),cell(s.total)]));
    });
