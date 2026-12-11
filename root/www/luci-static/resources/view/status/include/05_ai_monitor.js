@@ -102,7 +102,7 @@ return baseclass.extend({
 			]),
 			grid, message,
 			E('details', { class: 'aim-help' }, [
-				E('summary', {}, [ 'ⓘ ', _('С учётом текущей маршрутизации') ]),
+				E('summary', {}, [ _('С учётом текущей маршрутизации') ]),
 				E('p', {}, [ _(scopeNote) ])
 			])
 		]);
