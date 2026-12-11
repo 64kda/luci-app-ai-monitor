@@ -24,7 +24,7 @@ var states = {
 	transport_error: [ 'Нет ответа', 'error', 'Ошибка передачи данных.' ],
 	unknown: [ 'Неизвестно', 'neutral', 'Результат проверки не определён.' ]
 };
-var scopeNote = 'Проверка с роутера через его текущую маршрутизацию. Учитываются VPN и обходы, применяемые к трафику самого роутера; клиентский маршрут может отличаться. HTTPS-ответ не гарантирует работу чата.';
+var scopeNote = 'Проверка с роутера через его текущую маршрутизацию. Учитываются VPN и обходы, применяемые к трафику самого роутера; клиентский маршрут может отличаться. HTTPS-ответ не гарантирует работу чата. IP и страна относятся только к контрольному запросу Cloudflare и не доказывают маршрут конкретной нейросети или отсутствие VPN. DNS отдельно этим запросом не определяется.';
 return baseclass.extend({
 	title: _('Доступность нейросетей'),
 	load: function() {
@@ -44,6 +44,10 @@ return baseclass.extend({
 			return byId[item[0]] && responses.indexOf(byId[item[0]].state) != -1;
 		}).length;
 		var blocked = !data.daemon || !!data.running || !!data.queued;
+		var egress = result && result.egress || {};
+		var validIP = typeof egress.ip == 'string' && egress.ip.length <= 45 && /^[0-9A-Fa-f:.]+$/.test(egress.ip);
+		var country = typeof egress.country == 'string' && /^[A-Z]{2}$/.test(egress.country) ? egress.country : '';
+		var exitText = data.egress !== 1 ? _('Контрольный IP: выключено') : stale ? _('Контрольный IP: нет свежих данных') : validIP ? _('Контрольный IP: ') + egress.ip + (country ? ' · ' + country : '') : _('Контрольный IP: не определён');
 		var message = E('p', { class: 'aim-message', role: 'status', 'aria-live': 'polite' }, [
 			data.rpcError ? _('Не удалось получить данные. Обновите страницу или войдите в LuCI заново.') : ''
 		]);
@@ -90,7 +94,7 @@ return baseclass.extend({
 					E('span', { class: 'aim-summary-mark', 'aria-hidden': 'true' }, [ stale ? '·' : responded ? '✓' : '!' ]),
 					_('HTTPS-ответы'), ' ', E('strong', {}, [ (stale ? '—' : responded) + ' / ' + services.length ])
 				]),
-				E('span', { class: 'aim-route', title: _(scopeNote) }, [ _('С роутера') ]),
+				E('a', { class: 'aim-route', title: _(scopeNote), href: L.url('admin', 'services', 'ai-monitor') }, [ exitText ]),
 				E('span', { class: 'aim-time' }, [
 					E('span', { 'aria-hidden': 'true' }, [ '◷ ' ]),
 					stale ? _('Нет свежих данных') : _('Проверено: ') + new Date(result.updated * 1000).toLocaleTimeString()

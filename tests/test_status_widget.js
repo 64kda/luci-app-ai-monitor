@@ -16,7 +16,7 @@ const E = (tag,attrs,children)=> {
 	return node;
 };
 const source=fs.readFileSync(path.join(__dirname,'../root/www/luci-static/resources/view/status/include/05_ai_monitor.js'),'utf8');
-const view=new Function('baseclass','rpc','E','_','L',source)({extend:v=>v},rpc,E,s=>s,{resource:p=>'/luci-static/resources/'+p});
+const view=new Function('baseclass','rpc','E','_','L',source)({extend:v=>v},rpc,E,s=>s,{resource:p=>'/luci-static/resources/'+p,url:(...p)=>'/cgi-bin/luci/'+p.join('/')});
 function flat(n,out=[]) {
 	if(Array.isArray(n)) n.forEach(v=>flat(v,out));
 	else if(n&&typeof n==='object'&&n.tag) {out.push(n);flat(n.children,out);}
@@ -43,6 +43,15 @@ async function main(){
 	assert.equal(calls.check,0);
 	assert.equal(cards(tree).length,8);
 	assert.equal(find(tree,'aim-refresh').attrs.disabled,null);
+	assert.match(text(find(tree,'aim-route')),/выключено/);
+	const exitFixture=make(); exitFixture.egress=1; exitFixture.result.egress={ip:'203.0.113.1',country:'RU'};
+	assert.equal(text(find(view.render(exitFixture),'aim-route')),'Контрольный IP: 203.0.113.1 · RU');
+	exitFixture.result.updated=9000;
+	assert.match(text(find(view.render(exitFixture),'aim-route')),/нет свежих данных/);
+	exitFixture.result.updated=9990;exitFixture.result.egress={ip:'<bad>',country:'<bad>'};
+	assert.match(text(find(view.render(exitFixture),'aim-route')),/не определён/);
+	exitFixture.result.egress={ip:'2001:db8::1',country:'DE'};
+	assert.match(text(find(view.render(exitFixture),'aim-route')),/2001:db8::1 · DE/);
 	for(const card of cards(tree)) {
 		assert.ok(card.attrs.title);
 		assert.equal(card.attrs.role,'listitem');
