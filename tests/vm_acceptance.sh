@@ -36,8 +36,9 @@ done
 echo 'PASS R01/R02: all intervals, egress, malformed/partial inputs preserve config'
 for method in status check settings; do
  body="{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"call\",\"params\":[\"00000000000000000000000000000000\",\"ai-monitor\",\"$method\",{}]}"
- code=$(curl -q -fsS --noproxy '*' -H 'Content-Type: application/json' -d "$body" http://127.0.0.1/ubus | jsonfilter -e '@.result[0]')
- [ "$code" = 6 ] || { echo "FAIL anonymous $method -> $code"; exit 1; }
+ response=$(curl -q -fsS --max-time 10 --noproxy '*' -H 'Content-Type: application/json' -d "$body" http://127.0.0.1/ubus)
+ code=$(printf '%s' "$response" | jsonfilter -e '@.result[0]' -e '@.error.code' || true)
+ case "$code" in 6|-32002) :;; *) echo "FAIL anonymous $method -> $response"; exit 1;; esac
 done
 echo 'PASS R05: anonymous status/check/settings access denied'
 # Keep the worker away from its next scheduled cycle during the directory tests.
